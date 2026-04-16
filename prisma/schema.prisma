@@ -1,0 +1,195 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id            String    @id @default(cuid())
+  githubId      Int       @unique
+  username      String    @unique
+  displayName   String?
+  avatarUrl     String?
+  accessToken   String
+  email         String?
+  bio           String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  commits       Commit[]
+  pullRequests  PullRequest[]
+  reviews       Review[]
+  issues        Issue[]
+  repositories  Repository[]
+  memberships   Membership[]
+  syncLogs      SyncLog[]
+
+  @@map("users")
+}
+
+model Organization {
+  id          String       @id @default(cuid())
+  name        String
+  slug        String       @unique
+  avatarUrl   String?
+  description String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  memberships Membership[]
+  repositories Repository[]
+
+  @@map("organizations")
+}
+
+model Membership {
+  id        String   @id @default(cuid())
+  role      Role     @default(MEMBER)
+  joinedAt  DateTime @default(now())
+
+  userId    String
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orgId     String
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, orgId])
+  @@map("memberships")
+}
+
+enum Role {
+  ADMIN
+  MEMBER
+}
+
+model Repository {
+  id          String   @id @default(cuid())
+  githubId    Int      @unique
+  fullName    String
+  name        String
+  description String?
+  language    String?
+  isPrivate   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  ownerUserId String?
+  owner       User?        @relation(fields: [ownerUserId], references: [id])
+  orgId       String?
+  org         Organization? @relation(fields: [orgId], references: [id])
+
+  commits      Commit[]
+  pullRequests PullRequest[]
+  issues       Issue[]
+  syncLogs     SyncLog[]
+
+  @@map("repositories")
+}
+
+model Commit {
+  id          String   @id @default(cuid())
+  sha         String
+  message     String
+  additions   Int      @default(0)
+  deletions   Int      @default(0)
+  filesChanged Int     @default(0)
+  committedAt DateTime
+
+  repoId       String
+  repo         Repository @relation(fields: [repoId], references: [id], onDelete: Cascade)
+  authorUserId String
+  author       User       @relation(fields: [authorUserId], references: [id], onDelete: Cascade)
+
+  @@unique([sha, repoId])
+  @@index([authorUserId, committedAt])
+  @@index([repoId, committedAt])
+  @@map("commits")
+}
+
+model PullRequest {
+  id          String    @id @default(cuid())
+  githubId    Int
+  number      Int
+  title       String
+  state       String
+  additions   Int       @default(0)
+  deletions   Int       @default(0)
+  filesChanged Int      @default(0)
+  createdAt   DateTime
+  mergedAt    DateTime?
+  closedAt    DateTime?
+  updatedAt   DateTime  @updatedAt
+
+  repoId       String
+  repo         Repository @relation(fields: [repoId], references: [id], onDelete: Cascade)
+  authorUserId String
+  author       User       @relation(fields: [authorUserId], references: [id], onDelete: Cascade)
+  reviews      Review[]
+
+  @@unique([githubId, repoId])
+  @@index([authorUserId, createdAt])
+  @@index([repoId, createdAt])
+  @@map("pull_requests")
+}
+
+model Review {
+  id          String   @id @default(cuid())
+  githubId    Int
+  state       String
+  body        String?
+  submittedAt DateTime
+
+  prId           String
+  pullRequest    PullRequest @relation(fields: [prId], references: [id], onDelete: Cascade)
+  reviewerUserId String
+  reviewer       User        @relation(fields: [reviewerUserId], references: [id], onDelete: Cascade)
+
+  @@unique([githubId])
+  @@index([reviewerUserId, submittedAt])
+  @@map("reviews")
+}
+
+model Issue {
+  id        String    @id @default(cuid())
+  githubId  Int
+  number    Int
+  title     String
+  state     String
+  createdAt DateTime
+  closedAt  DateTime?
+  updatedAt DateTime  @updatedAt
+
+  repoId       String
+  repo         Repository @relation(fields: [repoId], references: [id], onDelete: Cascade)
+  authorUserId String
+  author       User       @relation(fields: [authorUserId], references: [id], onDelete: Cascade)
+
+  @@unique([githubId, repoId])
+  @@index([authorUserId, createdAt])
+  @@map("issues")
+}
+
+model SyncLog {
+  id         String     @id @default(cuid())
+  status     SyncStatus @default(PENDING)
+  startedAt  DateTime   @default(now())
+  finishedAt DateTime?
+  error      String?
+
+  userId String
+  user   User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  repoId String?
+  repo   Repository? @relation(fields: [repoId], references: [id], onDelete: Cascade)
+
+  @@index([userId, startedAt])
+  @@map("sync_logs")
+}
+
+enum SyncStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  FAILED
+}

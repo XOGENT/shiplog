@@ -1,36 +1,90 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ShipLog
+
+**See what you shipped.** Track your GitHub activity — commits, PRs, reviews, and issues — broken down by day, week, month, and project. With team dashboards.
+
+## Features
+
+- **Personal Dashboard** — Commits, PRs, reviews, issues with trend indicators
+- **Activity Heatmap** — Visual contribution heatmap like GitHub's, but better
+- **Per-Repo Breakdown** — See which projects you're most active in
+- **Time Range Filtering** — Today, this week, this month, quarter, year
+- **Organizations** — Create teams, invite members, see everyone's activity
+- **Team Leaderboard** — Ranked view of team contributions
+- **Streak Tracking** — Track your daily contribution streaks
+- **API-First** — Full REST API for integrations
+
+## Tech Stack
+
+- **Next.js** (App Router) + TypeScript
+- **Tailwind CSS** + shadcn/ui
+- **PostgreSQL** + Prisma ORM
+- **NextAuth.js** (GitHub OAuth)
+- **Octokit** (GitHub API)
+- **Recharts** (Charts)
 
 ## Getting Started
 
-First, run the development server:
+### Prerequisites
+
+- Node.js 20+
+- PostgreSQL database
+- GitHub OAuth App ([create one here](https://github.com/settings/developers))
+
+### Setup
 
 ```bash
+# Clone the repo
+git clone https://github.com/XOGENT/shiplog.git
+cd shiplog
+
+# Install dependencies
+npm install
+
+# Copy env file and fill in your values
+cp .env.example .env
+
+# Generate Prisma client
+npx prisma generate
+
+# Run database migrations
+npx prisma migrate dev
+
+# Start dev server
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Environment Variables
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Variable | Description |
+|----------|-------------|
+| `DATABASE_URL` | PostgreSQL connection string |
+| `GITHUB_CLIENT_ID` | GitHub OAuth App client ID |
+| `GITHUB_CLIENT_SECRET` | GitHub OAuth App client secret |
+| `NEXTAUTH_URL` | Your app URL (http://localhost:3000 for dev) |
+| `AUTH_SECRET` | Random secret for session encryption |
 
-## Learn More
+## API Endpoints
 
-To learn more about Next.js, take a look at the following resources:
+### Auth
+- `GET/POST /api/auth/[...nextauth]` — GitHub OAuth
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### Sync
+- `POST /api/github/sync` — Sync GitHub data for authenticated user
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### Stats
+- `GET /api/users/:id/stats?range=week` — User activity stats
+- `GET /api/users/:id/stats?view=repos&range=month` — Per-repo breakdown
+- `GET /api/users/:id/stats?view=timeline&days=90` — Daily timeline data
 
-## Deploy on Vercel
+### Organizations
+- `GET /api/orgs` — List user's organizations
+- `POST /api/orgs` — Create organization
+- `GET /api/orgs/:id` — Org stats with member breakdown
+- `GET /api/orgs/:id/members` — List members
+- `POST /api/orgs/:id/members` — Invite member by username
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## License
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+MIT
